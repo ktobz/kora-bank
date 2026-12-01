@@ -19,6 +19,7 @@ class SignInRequest extends FormRequest
             'deviceId' => ['nullable', 'string', 'max:120'],
             'deviceName' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'max:60'],
+            'trustedDevice' => ['nullable', 'boolean'],
         ];
     }
 }

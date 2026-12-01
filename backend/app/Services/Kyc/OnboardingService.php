@@ -25,6 +25,7 @@ class OnboardingService
         return [
             'kycStatus' => $user->kyc_status,
             'kycTier' => $user->kyc_tier,
+            'accountType' => $user->account_type ?? 'current',
             'identity' => [
                 'bvnCaptured' => $user->bvn !== null,
                 'ninCaptured' => $user->nin !== null,
@@ -61,6 +62,7 @@ class OnboardingService
         }
 
         $user->forceFill([
+            'account_type' => $data['accountType'] ?? $user->account_type ?? 'current',
             'bvn' => $bvn,
             'nin' => $data['nin'] ?? null,
             'date_of_birth' => $dob->toDateString(),
@@ -69,6 +71,17 @@ class OnboardingService
         ])->save();
 
         $this->audit->log($user, 'onboarding.identity_submitted', $user, ['bvn_last4' => substr($bvn, -4)]);
+
+        return $user;
+    }
+
+    public function accountType(User $user, string $accountType): User
+    {
+        $user->forceFill(['account_type' => $accountType])->save();
+
+        $this->audit->log($user, 'onboarding.account_type_selected', $user, [
+            'account_type' => $accountType,
+        ]);
 
         return $user;
     }
@@ -107,7 +120,7 @@ class OnboardingService
 
         $user->forceFill([
             'kyc_status' => 'verified',
-            'kyc_tier' => 2,
+            'kyc_tier' => 3,
         ])->save();
 
         $this->accounts->createDefaults($user);

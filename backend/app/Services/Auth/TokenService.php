@@ -11,8 +11,13 @@ use Illuminate\Support\Str;
 
 class TokenService
 {
-    public function issue(User $user, ?string $deviceId = null, ?string $deviceName = null, ?string $platform = null): array
-    {
+    public function issue(
+        User $user,
+        ?string $deviceId = null,
+        ?string $deviceName = null,
+        ?string $platform = null,
+        bool $trustedDevice = false,
+    ): array {
         $accessMinutes = (int) config('kora.auth.access_token_minutes');
         $refreshDays = (int) config('kora.auth.refresh_token_days');
 
@@ -27,14 +32,22 @@ class TokenService
         ]);
 
         if ($deviceId) {
-            Device::updateOrCreate(
-                ['user_id' => $user->id, 'device_id' => $deviceId],
-                [
-                    'name' => $deviceName ?: 'Unknown device',
-                    'platform' => $platform,
-                    'last_seen_at' => now(),
-                ],
-            );
+            $device = Device::firstOrNew([
+                'user_id' => $user->id,
+                'device_id' => $deviceId,
+            ]);
+
+            $device->fill([
+                'name' => $deviceName ?: 'Unknown device',
+                'platform' => $platform,
+                'last_seen_at' => now(),
+            ]);
+
+            if ($trustedDevice) {
+                $device->trusted = true;
+            }
+
+            $device->save();
         }
 
         return [
@@ -80,13 +93,19 @@ class TokenService
         $user->tokens()->delete();
     }
 
-    public function challengeToken(User $user, ?string $deviceId, ?string $deviceName, ?string $platform): string
-    {
+    public function challengeToken(
+        User $user,
+        ?string $deviceId,
+        ?string $deviceName,
+        ?string $platform,
+        bool $trustedDevice = false,
+    ): string {
         return Crypt::encryptString(json_encode([
             'user_id' => $user->id,
             'device_id' => $deviceId,
             'device_name' => $deviceName,
             'platform' => $platform,
+            'trusted_device' => $trustedDevice,
             'expires_at' => now()->addMinutes((int) config('kora.auth.two_factor_challenge_minutes'))->timestamp,
         ]));
     }

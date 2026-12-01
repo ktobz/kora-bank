@@ -75,6 +75,33 @@ class AuthTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('code', 'invalid_two_factor_code');
     }
 
+    public function test_open_account_registration_issues_a_session_for_onboarding(): void
+    {
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Tola Martins',
+            'email' => 'tola@example.com',
+            'deviceId' => 'new-device',
+            'deviceName' => 'Chrome on macOS',
+            'platform' => 'web',
+            'trustedDevice' => true,
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('twoFactorRequired', false)
+            ->assertJsonPath('user.name', 'Tola Martins')
+            ->assertJsonPath('user.kycStatus', 'unverified');
+
+        $token = $response->json('tokens.accessToken');
+        $this->assertNotEmpty($token);
+
+        $this->withToken($token)->getJson('/api/v1/onboarding')
+            ->assertOk()
+            ->assertJsonPath('onboarding.kycStatus', 'unverified')
+            ->assertJsonPath('onboarding.accountType', 'current');
+
+        $this->assertDatabaseHas('users', ['email' => 'tola@example.com', 'kyc_status' => 'unverified']);
+    }
+
     public function test_suspended_users_cannot_sign_in(): void
     {
         \App\Models\User::factory()->suspended()->create(['email' => 'ada@example.com']);

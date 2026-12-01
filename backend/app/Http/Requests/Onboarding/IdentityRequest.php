@@ -17,6 +17,7 @@ class IdentityRequest extends FormRequest
             'bvn' => ['required', 'digits:11'],
             'nin' => ['nullable', 'digits:11'],
             'dateOfBirth' => ['required', 'date', 'before:today'],
+            'accountType' => ['nullable', 'in:current,savings'],
         ];
     }
 }

@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
                 'city' => 'Lagos',
                 'state' => 'Lagos',
                 'kyc_status' => 'verified',
-                'kyc_tier' => 2,
+                'kyc_tier' => 3,
                 'avatar_color' => 'brass',
                 'two_factor_secret' => app(TotpService::class)->generateSecret(),
                 'status' => 'active',

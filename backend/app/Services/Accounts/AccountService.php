@@ -13,23 +13,16 @@ class AccountService
             return;
         }
 
-        Account::create([
-            'user_id' => $user->id,
-            'name' => 'Kora Everyday',
-            'number' => $this->number(),
-            'type' => 'current',
-            'status' => 'active',
-            'is_primary' => true,
-            'opened_at' => now(),
-        ]);
+        $savings = ($user->account_type ?? 'current') === 'savings';
 
         Account::create([
             'user_id' => $user->id,
-            'name' => 'Kora Reserve',
+            'name' => $savings ? 'Kora Reserve' : 'Kora Everyday',
             'number' => $this->number(),
-            'type' => 'savings',
+            'type' => $savings ? 'savings' : 'current',
             'status' => 'active',
-            'interest_bps' => 850,
+            'interest_bps' => $savings ? 1250 : 0,
+            'is_primary' => true,
             'opened_at' => now(),
         ]);
     }

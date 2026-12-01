@@ -311,6 +311,7 @@ export interface KycDocument {
 export interface OnboardingStatus {
   kycStatus: string
   kycTier: number
+  accountType: 'current' | 'savings' | string
   identity: {
     bvnCaptured: boolean
     ninCaptured: boolean

@@ -41,10 +41,11 @@ class OnboardingTest extends TestCase
         $this->postJson('/api/v1/onboarding/complete')
             ->assertOk()
             ->assertJsonPath('user.kycStatus', 'verified')
-            ->assertJsonPath('user.kycTier', 2)
+            ->assertJsonPath('user.kycTier', 3)
             ->assertJsonPath('onboarding.kycStatus', 'verified');
 
-        $this->assertSame(2, $user->refresh()->accounts()->count());
+        $this->assertSame(1, $user->refresh()->accounts()->count());
+        $this->assertSame('current', $user->accounts()->first()->type);
     }
 
     public function test_malware_signature_is_rejected_by_the_scan(): void

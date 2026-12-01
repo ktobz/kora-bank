@@ -31,6 +31,20 @@ class OnboardingController extends Controller
         ]);
     }
 
+    public function accountType(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'accountType' => ['required', 'in:current,savings'],
+        ]);
+
+        $user = $this->onboarding->accountType($request->user(), $data['accountType']);
+
+        return response()->json([
+            'user' => new UserResource($user),
+            'onboarding' => $this->onboarding->status($user),
+        ]);
+    }
+
     public function address(AddressRequest $request): JsonResponse
     {
         $user = $this->onboarding->address($request->user(), $request->validated());

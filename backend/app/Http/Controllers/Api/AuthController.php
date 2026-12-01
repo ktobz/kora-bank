@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RefreshRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\SignInRequest;
 use App\Http\Requests\Auth\TwoFactorRequest;
 use App\Http\Resources\UserResource;
@@ -15,6 +16,7 @@ use App\Services\Security\TotpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -23,6 +25,49 @@ class AuthController extends Controller
         private readonly TotpService $totp,
         private readonly AuditLogger $audit,
     ) {}
+
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => strtolower($data['email']),
+            'password' => Hash::make(Str::random(40)),
+            'kyc_status' => 'unverified',
+            'kyc_tier' => 0,
+            'status' => 'active',
+            'avatar_color' => 'brass',
+            'settings' => [
+                'timezone' => 'Africa/Lagos',
+                'notifications' => [
+                    'email' => true,
+                    'push' => true,
+                    'sms' => false,
+                    'transactions' => true,
+                    'security' => true,
+                    'marketing' => false,
+                ],
+            ],
+        ]);
+
+        $tokens = $this->tokens->issue(
+            $user,
+            $data['deviceId'] ?? null,
+            $data['deviceName'] ?? null,
+            $data['platform'] ?? null,
+            (bool) ($data['trustedDevice'] ?? false),
+        );
+
+        $user->forceFill(['last_login_at' => now()])->save();
+        $this->audit->log($user, 'auth.registered', $user);
+
+        return response()->json([
+            'twoFactorRequired' => false,
+            'user' => new UserResource($user),
+            'tokens' => $tokens,
+        ], 201);
+    }
 
     public function signIn(SignInRequest $request): JsonResponse
     {
@@ -43,6 +88,7 @@ class AuthController extends Controller
                 $data['deviceId'] ?? null,
                 $data['deviceName'] ?? null,
                 $data['platform'] ?? null,
+                (bool) ($data['trustedDevice'] ?? false),
             );
 
             $user->forceFill(['last_login_at' => now()])->save();
@@ -60,6 +106,7 @@ class AuthController extends Controller
             $data['deviceId'] ?? null,
             $data['deviceName'] ?? null,
             $data['platform'] ?? null,
+            (bool) ($data['trustedDevice'] ?? false),
         );
 
         return response()->json([
@@ -86,6 +133,7 @@ class AuthController extends Controller
             $payload['device_id'] ?? null,
             $payload['device_name'] ?? null,
             $payload['platform'] ?? null,
+            (bool) ($payload['trusted_device'] ?? false),
         );
 
         $user->forceFill(['last_login_at' => now()])->save();

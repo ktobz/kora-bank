@@ -16,7 +16,7 @@ class User extends Authenticatable
     protected $fillable = [
         'public_id', 'name', 'email', 'phone', 'password', 'bvn', 'nin',
         'date_of_birth', 'address', 'city', 'state', 'kyc_status', 'kyc_tier',
-        'two_factor_secret', 'avatar_color', 'settings', 'status', 'last_login_at',
+        'two_factor_secret', 'avatar_color', 'settings', 'status', 'last_login_at', 'account_type',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'bvn', 'nin'];

@@ -9,8 +9,16 @@ export function submitIdentity(payload: {
   bvn: string
   nin?: string
   dateOfBirth: string
+  accountType?: 'current' | 'savings'
 }): Promise<{ user: User; onboarding: OnboardingStatus }> {
   return api.post('/onboarding/identity', payload)
+}
+
+export function updateAccountType(accountType: 'current' | 'savings'): Promise<{
+  user: User
+  onboarding: OnboardingStatus
+}> {
+  return api.post('/onboarding/account-type', { accountType })
 }
 
 export function submitAddress(payload: {

@@ -18,6 +18,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/meta/banks', [MetaController::class, 'banks']);
     Route::get('/meta/health', [MetaController::class, 'health']);
 
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
     Route::post('/auth/sign-in', [AuthController::class, 'signIn'])->middleware('throttle:login');
     Route::post('/auth/two-factor-challenge', [AuthController::class, 'twoFactor'])->middleware('throttle:two-factor');
     Route::post('/auth/refresh', [AuthController::class, 'refresh'])->middleware('throttle:api');
@@ -70,6 +71,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/onboarding', [OnboardingController::class, 'show']);
         Route::post('/onboarding/identity', [OnboardingController::class, 'identity']);
+        Route::post('/onboarding/account-type', [OnboardingController::class, 'accountType']);
         Route::post('/onboarding/address', [OnboardingController::class, 'address']);
         Route::post('/onboarding/complete', [OnboardingController::class, 'complete']);
 

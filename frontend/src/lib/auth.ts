@@ -59,7 +59,7 @@ export function clearAuth(): void {
   emit()
 }
 
-export async function signIn(email: string, password: string): Promise<SignInResponse> {
+export async function signIn(email: string, password: string, trustedDevice = false): Promise<SignInResponse> {
   const response = await api.post<SignInResponse>(
     '/auth/sign-in',
     {
@@ -68,11 +68,33 @@ export async function signIn(email: string, password: string): Promise<SignInRes
       deviceId: getDeviceId(),
       deviceName: deviceLabel(),
       platform: 'web',
+      trustedDevice,
     },
     { skipAuth: true, retryOn401: false },
   )
 
   if (!response.twoFactorRequired && response.user && response.tokens) {
+    storeSession(response.user, response.tokens)
+  }
+
+  return response
+}
+
+export async function registerAccount(name: string, email: string): Promise<SignInResponse> {
+  const response = await api.post<SignInResponse>(
+    '/auth/register',
+    {
+      name,
+      email,
+      deviceId: getDeviceId(),
+      deviceName: deviceLabel(),
+      platform: 'web',
+      trustedDevice: true,
+    },
+    { skipAuth: true, retryOn401: false },
+  )
+
+  if (response.user && response.tokens) {
     storeSession(response.user, response.tokens)
   }
 
