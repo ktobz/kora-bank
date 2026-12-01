@@ -9,6 +9,7 @@ use App\Http\Requests\Cards\TravelNoticeRequest;
 use App\Http\Requests\Cards\UpdateCardRequest;
 use App\Http\Resources\CardResource;
 use App\Http\Resources\TransactionResource;
+use App\Models\Account;
 use App\Models\Card;
 use App\Services\Cards\CardAuthorizationService;
 use App\Services\Cards\CardVelocityService;
@@ -36,6 +37,75 @@ class CardController extends Controller
         return response()->json([
             'cards' => CardResource::collection($cards),
         ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'accountId' => ['required', 'uuid'],
+            'cardType' => ['required', 'in:virtual,physical'],
+            'brand' => ['nullable', 'in:verve,mastercard'],
+        ]);
+
+        $user = $request->user();
+
+        $account = Account::where('public_id', $data['accountId'])
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        if ($account->status !== 'active') {
+            throw new ApiException('Cards can only be issued against an active account.', 'account_restricted', 422);
+        }
+
+        $activeCards = Card::where('user_id', $user->id)
+            ->whereIn('status', [Card::ACTIVE, Card::FROZEN])
+            ->count();
+
+        if ($activeCards >= 5) {
+            throw new ApiException('You have reached the maximum of five active Kora cards.', 'card_limit_reached', 422);
+        }
+
+        $last4 = (string) random_int(1000, 9999);
+        while (Card::where('user_id', $user->id)->where('last4', $last4)->exists()) {
+            $last4 = (string) random_int(1000, 9999);
+        }
+
+        $card = Card::create([
+            'user_id' => $user->id,
+            'account_id' => $account->id,
+            'name_on_card' => strtoupper($user->name),
+            'brand' => $data['brand'] ?? 'verve',
+            'card_type' => $data['cardType'],
+            'last4' => $last4,
+            'exp_month' => (int) now()->addYears(3)->format('n'),
+            'exp_year' => (int) now()->addYears(3)->format('Y'),
+            'status' => Card::ACTIVE,
+            'spend_limit_minor' => (int) config('kora.card.default_spend_limit_minor'),
+            'controls' => [
+                'online' => true,
+                'atm' => true,
+                'international' => false,
+                'contactless' => true,
+            ],
+        ]);
+
+        $card->events()->create([
+            'type' => 'issued',
+            'meta' => ['card_type' => $card->card_type],
+            'created_at' => now(),
+        ]);
+        $this->audit->log($user, 'card.issued', $card, ['card_type' => $card->card_type]);
+        $this->notifications->notify(
+            $user,
+            'New card issued',
+            "Your {$card->card_type} card ending {$card->last4} is ready to use.",
+            'account',
+            ['card_id' => $card->public_id],
+        );
+
+        return response()->json([
+            'card' => new CardResource($card->load('account')),
+        ], 201);
     }
 
     public function show(Request $request, Card $card): JsonResponse

@@ -179,7 +179,7 @@ export function refreshSession(): Promise<void> {
 }
 
 async function rawRequest(path: string, options: RequestOptions = {}): Promise<Response> {
-  const { method = 'GET', body, query, timeoutMs = 15_000, skipAuth = false } = options
+  const { method = 'GET', body, query, timeoutMs = 30_000, skipAuth = false } = options
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new ApiError(0, 'offline', 'You appear to be offline. Reconnect and try again.')

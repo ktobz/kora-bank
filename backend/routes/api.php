@@ -46,6 +46,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/transfers', [TransferController::class, 'store']);
 
         Route::get('/cards', [CardController::class, 'index']);
+        Route::post('/cards', [CardController::class, 'store']);
         Route::get('/cards/{card}', [CardController::class, 'show']);
         Route::post('/cards/{card}/freeze', [CardController::class, 'freeze']);
         Route::post('/cards/{card}/unfreeze', [CardController::class, 'unfreeze']);

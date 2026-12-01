@@ -5,6 +5,14 @@ export function fetchCards(): Promise<{ cards: Card[] }> {
   return api.get<{ cards: Card[] }>('/cards')
 }
 
+export function createCard(payload: {
+  accountId: string
+  cardType: 'virtual' | 'physical'
+  brand?: 'verve' | 'mastercard'
+}): Promise<{ card: Card }> {
+  return api.post<{ card: Card }>('/cards', payload)
+}
+
 export function freezeCard(cardId: string): Promise<{ card: Card }> {
   return api.post<{ card: Card }>(`/cards/${cardId}/freeze`)
 }

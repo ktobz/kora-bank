@@ -54,6 +54,36 @@ class CardVelocityTest extends TestCase
         \Illuminate\Support\Carbon::setTestNow();
     }
 
+    public function test_user_can_order_virtual_and_physical_cards_against_their_own_account(): void
+    {
+        $user = $this->makeUser();
+        $account = $this->fundAccount($user, 10_000_000);
+
+        $virtual = $this->actingAs($user, 'sanctum')->postJson('/api/v1/cards', [
+            'accountId' => $account->public_id,
+            'cardType' => 'virtual',
+            'brand' => 'mastercard',
+        ]);
+
+        $virtual->assertStatus(201)
+            ->assertJsonPath('card.cardType', 'virtual')
+            ->assertJsonPath('card.status', 'active');
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/cards', [
+            'accountId' => $account->public_id,
+            'cardType' => 'physical',
+            'brand' => 'verve',
+        ])->assertStatus(201)->assertJsonPath('card.cardType', 'physical');
+
+        $intruder = $this->makeUser();
+        $this->actingAs($intruder, 'sanctum')->postJson('/api/v1/cards', [
+            'accountId' => $account->public_id,
+            'cardType' => 'virtual',
+        ])->assertStatus(404);
+
+        $this->assertDatabaseCount('cards', 2);
+    }
+
     public function test_replacement_cancels_the_old_card_and_issues_an_active_virtual_or_physical_card(): void
     {
         $user = $this->makeUser();

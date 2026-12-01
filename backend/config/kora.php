@@ -48,6 +48,7 @@ return [
 
     'kyc_virus_scan' => [
         'driver' => env('KORA_VIRUS_SCAN_DRIVER', 'stub'),
+        'test_signature' => env('KORA_TEST_MALWARE_SIGNATURE', 'KORA-MALWARE-SIGNATURE'),
     ],
 
     'trace_header' => 'traceparent',

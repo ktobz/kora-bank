@@ -9,13 +9,16 @@ import {
   Globe,
   Plane,
   Play,
+  Plus,
   RefreshCw,
   Settings2,
+  ShieldCheck,
   Snowflake,
   Sun,
   Wifi,
 } from 'lucide-react'
 import {
+  createCard,
   fetchCards,
   freezeCard,
   replaceCard,
@@ -24,6 +27,7 @@ import {
   unfreezeCard,
   updateCard,
 } from '../../features/cards/api'
+import { useAccountsQuery } from '../../features/accounts/hooks'
 import { queryKeys } from '../../lib/queryKeys'
 import { ApiError } from '../../lib/api'
 import { formatNaira, parseNairaToMinor } from '../../lib/money'
@@ -47,11 +51,18 @@ function CardsPage() {
   const client = useQueryClient()
   const toast = useToast()
   const cards = useQuery({ queryKey: queryKeys.cards, queryFn: fetchCards, staleTime: 10_000 })
+  const accounts = useAccountsQuery()
 
   const [travelCard, setTravelCard] = useState<Card | null>(null)
   const [limitCard, setLimitCard] = useState<Card | null>(null)
   const [simulateCard, setSimulateCard] = useState<Card | null>(null)
   const [replaceTarget, setReplaceTarget] = useState<Card | null>(null)
+  const [orderOpen, setOrderOpen] = useState(false)
+  const [orderForm, setOrderForm] = useState<{
+    accountId: string
+    cardType: 'virtual' | 'physical'
+    brand: 'verve' | 'mastercard'
+  }>({ accountId: '', cardType: 'virtual', brand: 'verve' })
 
   const invalidate = () => void client.invalidateQueries({ queryKey: queryKeys.cards })
 
@@ -77,6 +88,20 @@ function CardsPage() {
     onSuccess: () => invalidate(),
     onError: (error) =>
       toast.error('Could not update controls', error instanceof Error ? error.message : 'Try again.'),
+  })
+
+  const orderCard = useMutation({
+    mutationFn: createCard,
+    onSuccess: (response) => {
+      invalidate()
+      setOrderOpen(false)
+      toast.success(
+        'Card issued',
+        `New ${response.card.cardType} card ending ${response.card.last4} is active.`,
+      )
+    },
+    onError: (error) =>
+      toast.error('Could not issue card', error instanceof Error ? error.message : 'Try again.'),
   })
 
   const replace = useMutation({
@@ -116,9 +141,29 @@ function CardsPage() {
         title="Cards, with a kill switch."
         description="Freeze instantly, shape where each card can be used, and let velocity counters freeze abnormal spend automatically."
         actions={
-          <Badge tone="success" dot>
-            {items.filter((card) => card.status === 'active').length} active
-          </Badge>
+          <div className="row" style={{ gap: 10 }}>
+            <Badge tone="success" dot>
+              {items.filter((card) => card.status === 'active').length} active
+            </Badge>
+            <Button
+              size="sm"
+              iconLeft={<Plus size={14} />}
+              disabled={!accounts.data?.accounts.length}
+              onClick={() => {
+                const primary =
+                  accounts.data?.accounts.find((account) => account.isPrimary) ??
+                  accounts.data?.accounts[0]
+                setOrderForm({
+                  accountId: primary?.id ?? '',
+                  cardType: 'virtual',
+                  brand: 'verve',
+                })
+                setOrderOpen(true)
+              }}
+            >
+              Order card
+            </Button>
+          </div>
         }
       />
 
@@ -382,6 +427,84 @@ function CardsPage() {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={orderOpen}
+        onClose={() => setOrderOpen(false)}
+        title="Order a Kora card"
+        description="Choose the account to fund and the card format. You can freeze or replace it at any time."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOrderOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              loading={orderCard.isPending}
+              disabled={!orderForm.accountId}
+              iconLeft={<Plus size={14} />}
+              onClick={() => orderCard.mutate(orderForm)}
+            >
+              Issue card
+            </Button>
+          </>
+        }
+      >
+        <div className="stack">
+          <Field label="Funding account" htmlFor="order-account">
+            <Select
+              id="order-account"
+              value={orderForm.accountId}
+              onChange={(event) => setOrderForm((current) => ({ ...current, accountId: event.target.value }))}
+            >
+              <option value="">Choose an account</option>
+              {(accounts.data?.accounts ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name} · {account.number} · {formatNaira(account.availableBalanceMinor)} available
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="form-grid">
+            <Field label="Format" htmlFor="order-type">
+              <Select
+                id="order-type"
+                value={orderForm.cardType}
+                onChange={(event) =>
+                  setOrderForm((current) => ({
+                    ...current,
+                    cardType: event.target.value as 'virtual' | 'physical',
+                  }))
+                }
+              >
+                <option value="virtual">Virtual · instant</option>
+                <option value="physical">Physical · delivered</option>
+              </Select>
+            </Field>
+            <Field label="Network" htmlFor="order-brand">
+              <Select
+                id="order-brand"
+                value={orderForm.brand}
+                onChange={(event) =>
+                  setOrderForm((current) => ({
+                    ...current,
+                    brand: event.target.value as 'verve' | 'mastercard',
+                  }))
+                }
+              >
+                <option value="verve">Verve</option>
+                <option value="mastercard">Mastercard</option>
+              </Select>
+            </Field>
+          </div>
+          <div className="note-box">
+            <ShieldCheck size={15} />
+            <span>
+              Cards inherit your available balance controls. The default authorisation limit is ₦
+              {new Intl.NumberFormat('en-NG').format(500_000)} and can be adjusted after issue.
+            </span>
+          </div>
+        </div>
       </Modal>
     </div>
   )

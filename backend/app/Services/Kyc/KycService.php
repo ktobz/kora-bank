@@ -119,6 +119,14 @@ class KycService
 
         $infected = str_contains((string) $contents, 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR');
 
+        if (app()->environment(['local', 'testing'])) {
+            $testSignature = (string) config('kora.kyc_virus_scan.test_signature');
+
+            if ($testSignature !== '' && str_contains((string) $contents, $testSignature)) {
+                $infected = true;
+            }
+        }
+
         if ($infected) {
             $document->forceFill([
                 'status' => 'rejected',
