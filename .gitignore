@@ -1,0 +1,40 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local environment files (never commit credentials)
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Local database + generated runtime files
+backend/database/*.sqlite
+backend/database/*.sqlite-*
+backend/database/*.sqlite-journal
+backend/.phpunit.result.cache
+backend/storage/app/private/**
+backend/storage/logs/*.log
+backend/storage/framework/**/data/**
+backend/storage/framework/**/views/**
+backend/storage/framework/**/sessions/**
+backend/storage/framework/cache/**
+backend/storage/pail/**
+backend/public/storage
+backend/public/hot
+backend/public/build
+
+# Frontend build output and dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# Logs
+*.log
+
+# TanStack Router generated cache
+frontend/.tanstack/
+
