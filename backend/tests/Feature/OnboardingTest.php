@@ -48,6 +48,40 @@ class OnboardingTest extends TestCase
         $this->assertSame('current', $user->accounts()->first()->type);
     }
 
+    public function test_savings_selection_creates_the_high_yield_reserve_account(): void
+    {
+        Storage::fake('private');
+
+        $user = User::factory()->unverifiedKyc()->create();
+        $this->actingAs($user, 'sanctum');
+
+        $this->postJson('/api/v1/onboarding/identity', [
+            'bvn' => '22345678901',
+            'dateOfBirth' => '1994-03-12',
+            'accountType' => 'savings',
+        ])->assertOk()
+            ->assertJsonPath('onboarding.accountType', 'savings');
+
+        $this->postJson('/api/v1/onboarding/address', [
+            'address' => '14 Bourdillon Road',
+            'city' => 'Lagos',
+            'state' => 'Lagos',
+        ])->assertOk();
+
+        $this->uploadDocument('id_card', 'government-id.png', 'image/png', 'fake-id-card-bytes');
+        $this->uploadDocument('selfie', 'selfie.png', 'image/png', 'fake-selfie-bytes');
+
+        $this->postJson('/api/v1/onboarding/complete')
+            ->assertOk()
+            ->assertJsonPath('user.kycTier', 3)
+            ->assertJsonPath('onboarding.kycStatus', 'verified');
+
+        $account = $user->refresh()->accounts()->firstOrFail();
+        $this->assertSame('Kora Reserve', $account->name);
+        $this->assertSame('savings', $account->type);
+        $this->assertSame(1250, $account->interest_bps);
+    }
+
     public function test_malware_signature_is_rejected_by_the_scan(): void
     {
         Storage::fake('private');
